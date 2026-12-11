@@ -2,21 +2,64 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>쿠폰·혜택 관리</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>쿠폰·혜택 관리</h1>
-  <p id="status">gemma4 연결 확인 중...</p>
-  <script>
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((d) => {
-        document.getElementById('status').textContent = d.ok
-          ? `연결됨: ${d.model}${d.ms ? ` (${d.ms}ms)` : ''}`
-          : `연결 실패: ${d.error}`;
-      })
-      .catch(() => { document.getElementById('status').textContent = '서버에 연결하지 못했습니다.'; });
-  </script>
+  <header class="top">
+    <h1>쿠폰·혜택 관리</h1>
+    <span id="server-status" class="server-status" title="gemma4 연결 상태">연결 확인 중</span>
+  </header>
+
+  <section id="alert" class="alert" hidden></section>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="브랜드 검색 (예: 스타벅스, 스벅, CU)" autocomplete="off">
+    <div id="filters" class="filters" role="tablist">
+      <button class="chip active" data-type="전체">전체</button>
+      <button class="chip" data-type="기프티콘">기프티콘</button>
+      <button class="chip" data-type="할인쿠폰">쿠폰</button>
+      <button class="chip" data-type="이벤트">이벤트</button>
+    </div>
+  </div>
+
+  <main>
+    <div id="progress" class="progress" hidden></div>
+    <section>
+      <h2 class="section-title">사용 가능 <span id="count-active" class="count"></span></h2>
+      <ul id="list-active" class="cards"></ul>
+      <p id="empty" class="empty" hidden>아직 등록한 혜택이 없습니다.<br>아래 <b>+ 스크린샷 등록</b>을 눌러 기프티콘, 쿠폰, 이벤트 캡처를 올려 보세요.</p>
+    </section>
+    <details id="sec-expired" class="fold" hidden>
+      <summary>만료됨 <span id="count-expired" class="count"></span></summary>
+      <ul id="list-expired" class="cards"></ul>
+    </details>
+    <details id="sec-done" class="fold" hidden>
+      <summary>사용 완료 <span id="count-done" class="count"></span></summary>
+      <ul id="list-done" class="cards"></ul>
+    </details>
+  </main>
+
+  <label class="fab" for="file-input">+ 스크린샷 등록</label>
+  <input id="file-input" type="file" accept="image/*" multiple hidden>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <dialog id="detail" class="sheet">
+    <div class="sheet-body">
+      <img id="detail-img" alt="원본 스크린샷">
+      <div id="detail-info" class="detail-info"></div>
+      <div class="sheet-actions">
+        <button id="btn-done" class="primary">사용 완료</button>
+        <button id="btn-delete" class="danger">삭제</button>
+        <button id="btn-close">닫기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>

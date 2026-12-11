@@ -1,0 +1,97 @@
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  background: #f4f5f7;
+  color: #1f2328;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+button { font: inherit; }
+
+.top {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; background: #fff; border-bottom: 1px solid #e5e7eb;
+}
+.top h1 { margin: 0; font-size: 18px; }
+.server-status { font-size: 12px; color: #6b7280; }
+.server-status.ok { color: #15803d; }
+.server-status.bad { color: #b91c1c; }
+
+.alert {
+  margin: 12px 16px 0; padding: 12px 14px; border-radius: 12px;
+  background: #fff1f0; color: #9f1239; font-size: 14px; line-height: 1.5;
+}
+
+.toolbar { padding: 12px 16px 4px; }
+#search {
+  width: 100%; padding: 12px 14px; font-size: 16px; /* 16px 미만이면 iOS 가 확대함 */
+  border: 1px solid #d1d5db; border-radius: 12px; background: #fff;
+}
+.filters { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+.chip {
+  flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid #d1d5db;
+  background: #fff; color: #374151; font-size: 14px;
+}
+.chip.active { background: #1f2328; color: #fff; border-color: #1f2328; }
+
+main { padding: 0 16px; }
+.section-title { font-size: 15px; margin: 18px 0 8px; }
+.count { color: #6b7280; font-weight: 400; }
+.empty { color: #6b7280; text-align: center; line-height: 1.7; padding: 32px 0; font-size: 14px; }
+
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.card {
+  display: flex; gap: 12px; align-items: center;
+  padding: 12px; background: #fff; border-radius: 14px; border: 1px solid #e5e7eb;
+  cursor: pointer;
+}
+.card img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex: none; background: #eee; }
+.card .main { flex: 1; min-width: 0; }
+.card .brand { font-weight: 700; font-size: 15px; }
+.card .content { font-size: 14px; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .meta { font-size: 12px; color: #6b7280; margin-top: 2px; }
+.type { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #eef2ff; color: #3730a3; margin-left: 6px; font-weight: 500; vertical-align: 1px; }
+.type.할인쿠폰 { background: #ecfdf5; color: #065f46; }
+.type.이벤트 { background: #fff7ed; color: #9a3412; }
+.type.월간혜택 { background: #f5f3ff; color: #5b21b6; }
+
+.dday { flex: none; font-weight: 700; font-size: 14px; padding: 6px 10px; border-radius: 10px; background: #f3f4f6; color: #374151; }
+.dday.urgent { background: #fee2e2; color: #b91c1c; }
+.dday.soon { background: #ffedd5; color: #c2410c; }
+.dday.expired, .dday.none { color: #9ca3af; }
+
+.fold { margin-top: 16px; }
+.fold summary { font-size: 15px; font-weight: 700; padding: 6px 0; cursor: pointer; }
+.fold .card { opacity: 0.6; }
+
+.progress { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #eff6ff; color: #1e40af; font-size: 14px; }
+
+.fab {
+  position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+  text-align: center; padding: 16px; border-radius: 16px;
+  background: #1f2328; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+}
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px;
+  background: rgba(31,35,40,.92); color: #fff; font-size: 14px; z-index: 20;
+}
+
+.sheet { border: 0; padding: 0; width: 100%; max-width: 560px; max-height: 100%; border-radius: 16px; }
+.sheet::backdrop { background: rgba(0,0,0,.55); }
+.sheet-body { padding: 16px; }
+#detail-img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 12px; background: #fff; display: block; }
+.detail-info { margin: 14px 0; font-size: 14px; line-height: 1.7; }
+.detail-info .brand { font-size: 18px; font-weight: 700; }
+.detail-info dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; }
+.detail-info dt { color: #6b7280; }
+.detail-info dd { margin: 0; }
+.note { color: #b45309; font-size: 12px; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.sheet-actions button { padding: 12px; border-radius: 12px; border: 1px solid #d1d5db; background: #fff; }
+.sheet-actions .primary { background: #1f2328; color: #fff; border-color: #1f2328; }
+.sheet-actions .danger { color: #b91c1c; }
