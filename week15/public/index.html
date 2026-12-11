@@ -23,13 +23,17 @@
       <button class="chip" data-type="기프티콘">기프티콘</button>
       <button class="chip" data-type="할인쿠폰">쿠폰</button>
       <button class="chip" data-type="이벤트">이벤트</button>
+      <button class="chip" data-type="월간혜택">월간 혜택</button>
     </div>
   </div>
 
   <main>
     <div id="progress" class="progress" hidden></div>
     <section>
-      <h2 class="section-title">사용 가능 <span id="count-active" class="count"></span></h2>
+      <div class="section-head">
+        <h2 class="section-title">사용 가능 <span id="count-active" class="count"></span></h2>
+        <button id="btn-add" class="link">직접 추가</button>
+      </div>
       <ul id="list-active" class="cards"></ul>
       <p id="empty" class="empty" hidden>아직 등록한 혜택이 없습니다.<br>아래 <b>+ 스크린샷 등록</b>을 눌러 기프티콘, 쿠폰, 이벤트 캡처를 올려 보세요.</p>
     </section>
@@ -54,10 +58,36 @@
       <div id="detail-info" class="detail-info"></div>
       <div class="sheet-actions">
         <button id="btn-done" class="primary">사용 완료</button>
+        <button id="btn-edit">수정</button>
         <button id="btn-delete" class="danger">삭제</button>
         <button id="btn-close">닫기</button>
       </div>
     </div>
+  </dialog>
+
+  <dialog id="editor" class="sheet">
+    <form id="edit-form" class="sheet-body edit-form" method="dialog">
+      <h2 id="edit-title">혜택 수정</h2>
+      <label>종류
+        <select name="type">
+          <option value="기프티콘">기프티콘</option>
+          <option value="할인쿠폰">쿠폰</option>
+          <option value="이벤트">이벤트</option>
+          <option value="월간혜택">월간 혜택 (매달 반복)</option>
+        </select>
+      </label>
+      <label>브랜드 <input name="brand" placeholder="예: 스타벅스" autocomplete="off"></label>
+      <label>내용 <input name="content" placeholder="예: 아메리카노 T, 5,000원 할인" autocomplete="off"></label>
+      <label>조건 <input name="condition" placeholder="예: 20,000원 이상 주문 시" autocomplete="off"></label>
+      <label data-for="deadline"><span id="deadline-label">기한</span> <input name="deadline" type="date"></label>
+      <label data-for="announce">발표일 <input name="announce" type="date"></label>
+      <p class="hint" data-for="monthly">월간 혜택은 기한이 매달 말일로 정해지고, 달이 바뀌면 다시 사용 가능으로 돌아갑니다.</p>
+      <label>스크린샷 (선택) <input name="image" type="file" accept="image/*"></label>
+      <div class="sheet-actions two">
+        <button type="submit" value="save" class="primary">저장</button>
+        <button type="submit" value="cancel" formnovalidate>취소</button>
+      </div>
+    </form>
   </dialog>
 
   <script type="module" src="app.js"></script>

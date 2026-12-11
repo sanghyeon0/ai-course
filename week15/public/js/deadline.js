@@ -174,3 +174,26 @@ export function groupItems(items, ref) {
   done.sort((a, b) => String(b.doneAt ?? '').localeCompare(String(a.doneAt ?? '')));
   return { active, expired, done };
 }
+
+// ---------- 5단계: 통신사·멤버십 월간 혜택 (F7) ----------
+
+/** 'YYYY-MM' */
+export function monthKey(ref) {
+  return ref.slice(0, 7);
+}
+
+/** 그 달의 마지막 날 */
+export function monthEnd(ref) {
+  const [y, m] = ref.split('-').map(Number);
+  return fromDayNumber(Date.UTC(y, m, 0) / DAY);
+}
+
+/**
+ * 월간 혜택은 매달 다시 생긴다. 기한은 이번 달 말일이고,
+ * 이번 달에 썼다고 표시(usedMonth)했을 때만 완료로 본다. 달이 바뀌면 자동으로 다시 "사용 가능"이 된다.
+ */
+export function applyMonthly(item, ref) {
+  if (item.type !== '월간혜택') return item;
+  const used = item.usedMonth === monthKey(ref);
+  return { ...item, deadline: monthEnd(ref), done: used, doneAt: used ? item.doneAt : null };
+}

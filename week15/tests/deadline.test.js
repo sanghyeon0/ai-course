@@ -107,3 +107,38 @@ test('findDates 는 나온 순서대로 모든 날짜를 돌려준다', () => {
   const ds = findDates('발급 2026.09.20 / 사용기한 2026.12.22', REF).map((d) => d.iso);
   assert.deepEqual(ds, ['2026-09-20', '2026-12-22']);
 });
+
+// ---------- 5단계: 월간 혜택 ----------
+import { monthEnd, applyMonthly } from '../public/js/deadline.js';
+
+test('월말 계산', () => {
+  assert.equal(monthEnd('2026-12-11'), '2026-12-31');
+  assert.equal(monthEnd('2027-02-03'), '2027-02-28');
+  assert.equal(monthEnd('2028-02-03'), '2028-02-29');
+});
+
+test('월간 혜택: 기한은 이번 달 말일, 이번 달에 썼을 때만 완료', () => {
+  const item = { id: 'm', type: '월간혜택', brand: 'CGV', usedMonth: null };
+  const dec = applyMonthly(item, '2026-12-11');
+  assert.equal(dec.deadline, '2026-12-31');
+  assert.equal(dec.done, false);
+
+  const used = applyMonthly({ ...item, usedMonth: '2026-12', doneAt: '2026-12-05T10:00' }, '2026-12-11');
+  assert.equal(used.done, true);
+
+  const nextMonth = applyMonthly({ ...item, usedMonth: '2026-12', doneAt: '2026-12-05T10:00' }, '2027-01-02');
+  assert.equal(nextMonth.done, false, '달이 바뀌면 다시 사용 가능');
+  assert.equal(nextMonth.deadline, '2027-01-31');
+});
+
+test('월간 혜택: 월말 7일 전부터 임박으로 보인다', () => {
+  const ref = '2026-12-24';
+  const g = groupItems([applyMonthly({ id: 'm', type: '월간혜택', brand: 'SKT' }, ref)], ref);
+  assert.equal(g.active[0].days, 7);
+  assert.equal(urgency(g.active[0].days), 'soon');
+});
+
+test('월간 혜택이 아닌 항목은 그대로', () => {
+  const item = { id: 'a', type: '기프티콘', deadline: '2027-01-01' };
+  assert.equal(applyMonthly(item, '2026-12-11'), item);
+});
