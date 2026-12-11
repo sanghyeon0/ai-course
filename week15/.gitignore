@@ -1,0 +1,4 @@
+node_modules/
+.env
+# 실제 기프티콘·쿠폰 이미지는 여기에 두고 커밋하지 않는다
+samples/private/

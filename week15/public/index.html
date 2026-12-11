@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>쿠폰·혜택 관리</title>
+</head>
+<body>
+  <h1>쿠폰·혜택 관리</h1>
+  <p id="status">gemma4 연결 확인 중...</p>
+  <script>
+    fetch('/api/health')
+      .then((r) => r.json())
+      .then((d) => {
+        document.getElementById('status').textContent = d.ok
+          ? `연결됨: ${d.model}${d.ms ? ` (${d.ms}ms)` : ''}`
+          : `연결 실패: ${d.error}`;
+      })
+      .catch(() => { document.getElementById('status').textContent = '서버에 연결하지 못했습니다.'; });
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "coupon-benefit-manager",
+  "version": "0.1.0",
+  "description": "AI 쿠폰·혜택 통합 관리 (15주차 기말)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "mock": "node server/server.js --mock",
+    "ping": "node tests/ping.js",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
