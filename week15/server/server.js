@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { join, normalize, extname } from 'node:path';
 import { config } from './config.js';
 import { chat, GemmaError } from './gemma.js';
+import { extractFromImage, mockExtract } from './extract.js';
 
 const publicDir = join(config.root, 'public');
 const MIME = {
@@ -49,8 +50,49 @@ async function handleHealth(req, res) {
   }
 }
 
+const MAX_BODY = 10 * 1024 * 1024; // 10MB
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        reject(Object.assign(new Error('too large'), { status: 413 }));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+// 2단계: 스크린샷 한 장을 받아 gemma4 로 정보를 뽑는다. 이미지는 저장하지 않는다.
+async function handleExtract(req, res) {
+  let body;
+  try {
+    body = JSON.parse(await readBody(req));
+  } catch (err) {
+    if (err.status === 413) return sendJson(res, 413, { ok: false, error: '이미지가 너무 큽니다 (10MB 이하).' });
+    return sendJson(res, 400, { ok: false, error: '요청 형식이 올바르지 않습니다.' });
+  }
+  const image = typeof body?.image === 'string' ? body.image.replace(/^data:image\/[\w+.-]+;base64,/, '') : '';
+  if (!image) return sendJson(res, 400, { ok: false, error: '이미지가 없습니다.' });
+
+  if (config.mock) return sendJson(res, 200, { ok: true, ...mockExtract() });
+  try {
+    const result = await extractFromImage(image);
+    sendJson(res, 200, { ok: true, data: result.data, attempts: result.attempts });
+  } catch (err) {
+    const status = err instanceof GemmaError ? 502 : 422;
+    sendJson(res, status, { ok: false, error: err.message });
+  }
+}
+
 const routes = {
   'GET /api/health': handleHealth,
+  'POST /api/extract': handleExtract,
 };
 
 export const server = http.createServer(async (req, res) => {

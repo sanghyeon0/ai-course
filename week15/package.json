@@ -8,7 +8,8 @@
     "start": "node server/server.js",
     "mock": "node server/server.js --mock",
     "ping": "node tests/ping.js",
-    "test": "node --test tests/"
+    "eval": "node tests/extract-eval.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=18"

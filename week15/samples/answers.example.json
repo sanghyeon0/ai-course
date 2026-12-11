@@ -1,0 +1,6 @@
+[
+  { "file": "01-starbucks.png", "type": "기프티콘", "brand": "스타벅스", "deadline": "2027-03-15" },
+  { "file": "02-baemin.png", "type": "할인쿠폰", "brand": "배달의민족", "deadline": "2026-12-31" },
+  { "file": "03-cu-event.png", "type": "이벤트", "brand": "CU", "deadline": "2026-12-24" },
+  { "file": "04-cat.png", "type": "해당없음", "brand": null, "deadline": null }
+]
