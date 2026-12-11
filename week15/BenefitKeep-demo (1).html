@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>BenefitKeep | AI 쿠폰·혜택 관리</title>
+  <link rel="icon" href="data:,">
+  <style>* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  background: #f4f5f7;
+  color: #1f2328;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+button { font: inherit; }
+
+.top {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; background: #fff; border-bottom: 1px solid #e5e7eb;
+}
+.top h1 { margin: 0; font-size: 18px; }
+.server-status { font-size: 12px; color: #6b7280; }
+.server-status.ok { color: #15803d; }
+.server-status.bad { color: #b91c1c; }
+
+.alert {
+  margin: 12px 16px 0; padding: 12px 14px; border-radius: 12px;
+  background: #fff1f0; color: #9f1239; font-size: 14px; line-height: 1.5;
+}
+
+.toolbar { padding: 12px 16px 4px; }
+#search {
+  width: 100%; padding: 12px 14px; font-size: 16px; /* 16px 미만이면 iOS 가 확대함 */
+  border: 1px solid #d1d5db; border-radius: 12px; background: #fff;
+}
+.filters { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+.chip {
+  flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid #d1d5db;
+  background: #fff; color: #374151; font-size: 14px;
+}
+.chip.active { background: #1f2328; color: #fff; border-color: #1f2328; }
+
+main { padding: 0 16px; }
+.section-title { font-size: 15px; margin: 18px 0 8px; }
+.count { color: #6b7280; font-weight: 400; }
+.empty { color: #6b7280; text-align: center; line-height: 1.7; padding: 32px 0; font-size: 14px; }
+
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.card {
+  display: flex; gap: 12px; align-items: center;
+  padding: 12px; background: #fff; border-radius: 14px; border: 1px solid #e5e7eb;
+  cursor: pointer;
+}
+.card img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex: none; background: #eee; }
+.card .thumb-empty { width: 56px; height: 56px; border-radius: 10px; flex: none; background: #f3f4f6; color: #6b7280; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.card .main { flex: 1; min-width: 0; }
+.card .brand { font-weight: 700; font-size: 15px; }
+.card .content { font-size: 14px; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .meta { font-size: 12px; color: #6b7280; margin-top: 2px; }
+.type { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #eef2ff; color: #3730a3; margin-left: 6px; font-weight: 500; vertical-align: 1px; }
+.type.할인쿠폰 { background: #ecfdf5; color: #065f46; }
+.type.이벤트 { background: #fff7ed; color: #9a3412; }
+.type.월간혜택 { background: #f5f3ff; color: #5b21b6; }
+
+.dday { flex: none; font-weight: 700; font-size: 14px; padding: 6px 10px; border-radius: 10px; background: #f3f4f6; color: #374151; }
+.dday.urgent { background: #fee2e2; color: #b91c1c; }
+.dday.soon { background: #ffedd5; color: #c2410c; }
+.dday.expired, .dday.none { color: #9ca3af; }
+
+.fold { margin-top: 16px; }
+.fold summary { font-size: 15px; font-weight: 700; padding: 6px 0; cursor: pointer; }
+.fold .card { opacity: 0.6; }
+
+.progress { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #eff6ff; color: #1e40af; font-size: 14px; }
+
+.fab {
+  position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+  text-align: center; padding: 16px; border-radius: 16px;
+  background: #1f2328; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18);
+}
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px;
+  background: rgba(31,35,40,.92); color: #fff; font-size: 14px; z-index: 20;
+}
+
+.sheet { border: 0; padding: 0; width: 100%; max-width: 560px; max-height: 100%; border-radius: 16px; }
+.sheet::backdrop { background: rgba(0,0,0,.55); }
+.sheet-body { padding: 16px; }
+#detail-img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 12px; background: #fff; display: block; }
+.detail-info { margin: 14px 0; font-size: 14px; line-height: 1.7; }
+.detail-info .brand { font-size: 18px; font-weight: 700; }
+.detail-info dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; }
+.detail-info dt { color: #6b7280; }
+.detail-info dd { margin: 0; }
+.note { color: #b45309; font-size: 12px; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sheet-actions button { padding: 12px; border-radius: 12px; border: 1px solid #d1d5db; background: #fff; }
+.sheet-actions .primary { background: #1f2328; color: #fff; border-color: #1f2328; }
+.sheet-actions .danger { color: #b91c1c; }
+
+.section-head { display: flex; align-items: baseline; justify-content: space-between; }
+.link { border: 0; background: none; color: #2563eb; font-size: 14px; padding: 4px 0; cursor: pointer; }
+.review { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #fef3c7; color: #92400e; margin-left: 6px; }
+.edit-form h2 { margin: 0 0 12px; font-size: 18px; }
+.edit-form label { display: block; font-size: 13px; color: #4b5563; margin-bottom: 10px; }
+.edit-form input, .edit-form select {
+  display: block; width: 100%; margin-top: 4px; padding: 10px 12px; font-size: 16px;
+  border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: #1f2328;
+}
+.edit-form .hint { font-size: 13px; color: #6b7280; margin: 0 0 10px; }
+.edit-form .sheet-actions { margin-top: 14px; }
+
+body{max-width:740px;margin:auto;background:#f6f8fa;color:#18332e}.top{padding:20px;background:#fff}.top h1{font-size:23px;letter-spacing:-1px;color:#075e4b}.top small{display:block;font-size:11px;letter-spacing:0;color:#697e77;font-weight:500}.hero{margin:16px;padding:23px;background:#075e4b;border-radius:22px;color:white}.eyebrow{font-size:11px;letter-spacing:2px;color:#a7e6cf}.hero h2{font-size:25px;line-height:1.35;margin:12px 0 22px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats div{background:#ffffff18;padding:12px;border-radius:12px;font-size:12px}.stats strong{display:block;font-size:27px;margin-top:5px}.demo-panel,.privacy{margin:12px 16px;padding:14px;background:white;border:1px solid #dce8e3;border-radius:14px;font-size:13px}.demo-panel span,.privacy small{display:block;color:#526961;margin:5px 0 10px;line-height:1.5}.demo-panel button{background:#e6f3ed;color:#075e4b;border:0;border-radius:9px;padding:10px 14px;margin-right:8px}.privacy label{display:flex;align-items:center;gap:8px}.privacy input{width:20px;height:20px;flex:none}.chip.active,.fab,.sheet-actions .primary{background:#075e4b;border-color:#075e4b}.fab{max-width:708px;margin:auto}.card{border-color:#e0e9e4;min-height:88px}.card .thumb-empty{background:#e5f2ec;color:#075e4b}.chip,button,.edit-form input,.edit-form select{min-height:48px}.section-title{font-size:18px}.card .content{white-space:normal}.card .meta{line-height:1.5}.card .brand{font-size:16px}.demo-panel button{font-size:14px}.link{padding:8px}.card:focus-visible,button:focus-visible{outline:3px solid #179c74}.privacy small{margin-bottom:0}
+</style>
+</head>
+<body>
+  <header class="top">
+    <h1>BenefitKeep <small>베네핏킵</small></h1>
+    <span id="server-status" class="server-status" title="gemma4 연결 상태">연결 확인 중</span>
+  </header>
+
+  <section class="hero"><div class="eyebrow">MY BENEFITS</div><h2>놓치기 아까운 혜택,<br>한곳에서 관리하세요.</h2><div class="stats"><div>사용 가능<strong id="stat-active">0</strong></div><div>7일 이내<strong id="stat-soon">0</strong></div><div>사용 완료<strong id="stat-done">0</strong></div></div></section>
+  <section class="demo-panel"><b>발표 시연</b><span>가상 예시로 기능을 확인하세요. 실제 AI 결과가 아닙니다.</span><div><button id="demo-add">예시 5개 등록</button><button id="demo-clear">예시 삭제</button></div></section>
+  <section class="privacy"><label><input type="checkbox" id="safe-confirm"> AI에 보낼 사진의 바코드·쿠폰번호·개인정보를 가렸습니다.</label><small>분석용 사진은 실습 서버로 전송됩니다. 원본이 필요하면 상세 수정에서 별도로 등록하세요(기기 내 저장).</small></section>
+  <section id="alert" class="alert" hidden></section>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="브랜드 검색 (예: 스타벅스, 스벅, CU)" autocomplete="off">
+    <div id="filters" class="filters" role="tablist">
+      <button class="chip active" data-type="전체">전체</button>
+      <button class="chip" data-type="기프티콘">기프티콘</button>
+      <button class="chip" data-type="할인쿠폰">쿠폰</button>
+      <button class="chip" data-type="이벤트">이벤트</button>
+      <button class="chip" data-type="월간혜택">월간 혜택</button>
+    </div>
+  </div>
+
+  <main>
+    <div id="progress" class="progress" hidden></div>
+    <section>
+      <div class="section-head">
+        <h2 class="section-title">사용 가능 <span id="count-active" class="count"></span></h2>
+        <button id="btn-add" class="link">직접 추가</button>
+      </div>
+      <ul id="list-active" class="cards"></ul>
+      <p id="empty" class="empty" hidden>아직 등록한 혜택이 없습니다.<br>아래 <b>+ 스크린샷 등록</b>을 눌러 기프티콘, 쿠폰, 이벤트 캡처를 올려 보세요.</p>
+    </section>
+    <details id="sec-expired" class="fold" hidden>
+      <summary>만료됨 <span id="count-expired" class="count"></span></summary>
+      <ul id="list-expired" class="cards"></ul>
+    </details>
+    <details id="sec-done" class="fold" hidden>
+      <summary>사용 완료 <span id="count-done" class="count"></span></summary>
+      <ul id="list-done" class="cards"></ul>
+    </details>
+  </main>
+
+  <label class="fab" for="file-input">+ 스크린샷 등록</label>
+  <input id="file-input" type="file" accept="image/*" multiple hidden>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <dialog id="detail" class="sheet">
+    <div class="sheet-body">
+      <img id="detail-img" alt="원본 스크린샷">
+      <div id="detail-info" class="detail-info"></div>
+      <div class="sheet-actions">
+        <button id="btn-done" class="primary">사용 완료</button>
+        <button id="btn-edit">수정</button>
+        <button id="btn-delete" class="danger">삭제</button>
+        <button id="btn-close">닫기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="editor" class="sheet">
+    <form id="edit-form" class="sheet-body edit-form" method="dialog">
+      <h2 id="edit-title">혜택 수정</h2>
+      <label>종류
+        <select name="type">
+          <option value="기프티콘">기프티콘</option>
+          <option value="할인쿠폰">쿠폰</option>
+          <option value="이벤트">이벤트</option>
+          <option value="월간혜택">월간 혜택 (매달 반복)</option>
+        </select>
+      </label>
+      <label>브랜드 <input name="brand" placeholder="예: 스타벅스" autocomplete="off"></label>
+      <label>내용 <input name="content" placeholder="예: 아메리카노 T, 5,000원 할인" autocomplete="off"></label>
+      <label>조건 <input name="condition" placeholder="예: 20,000원 이상 주문 시" autocomplete="off"></label>
+      <label data-for="deadline"><span id="deadline-label">기한</span> <input name="deadline" type="date"></label>
+      <label data-for="announce">발표일 <input name="announce" type="date"></label>
+      <p class="hint" data-for="monthly">월간 혜택은 기한이 매달 말일로 정해지고, 달이 바뀌면 다시 사용 가능으로 돌아갑니다.</p>
+      <label>스크린샷 (선택) <input name="image" type="file" accept="image/*"></label>
+      <div class="sheet-actions two">
+        <button type="submit" value="save" class="primary">저장</button>
+        <button type="submit" value="cancel" formnovalidate>취소</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+(async()=>{
+// 3단계: 기한 계산 로직. 브라우저(화면)와 Node(테스트)에서 같은 코드를 쓴다.
+// 날짜는 모두 'YYYY-MM-DD' 문자열로 다루고, 계산은 UTC 기준 날짜 수로 해서 시간대 문제를 피한다.
+
+const DAY = 86400000;
+
+/** 'YYYY-MM-DD' → 1970-01-01부터의 날짜 수 */
+function toDayNumber(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / DAY;
+}
+
+function fromDayNumber(n) {
+  return new Date(n * DAY).toISOString().slice(0, 10);
+}
+
+/** 실제로 있는 날짜면 'YYYY-MM-DD', 아니면 null (예: 2월 30일) */
+function makeISO(y, m, d) {
+  if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return null;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+function addDays(iso, n) {
+  return fromDayNumber(toDayNumber(iso) + n);
+}
+
+function addMonths(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + n, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  return makeISO(target.getUTCFullYear(), target.getUTCMonth() + 1, Math.min(d, lastDay));
+}
+
+/** 이 기기의 오늘 날짜 'YYYY-MM-DD' */
+function todayISO(now = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+// 연도가 있는 날짜: 2027.03.15 / 2027-3-15 / 2027/03/15 / 2027년 3월 15일
+const FULL = /(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})\s*일?/g;
+// 두 자리 연도: 27.03.15 / ~26/12/31
+const SHORT = /(?<!\d)(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?![\d.])/g;
+// 연도 없는 날짜: 12.24 / 12/24 / 12월 24일
+const MONTH_DAY = /(?<![\d.])(\d{1,2})\s*[./월]\s*(\d{1,2})\s*일?(?![\d.])/g;
+
+/**
+ * 문구에서 날짜를 모두 찾아 나온 순서대로 돌려준다.
+ * 연도가 없으면 앞에 나온 날짜의 연도를 쓰고, 그것도 없으면 기준일(ref) 근처의 연도로 정한다.
+ */
+function findDates(text, ref) {
+  if (!text) return [];
+  const found = [];
+  let rest = String(text);
+  const take = (re, toDate) => {
+    rest = rest.replace(re, (match, ...g) => {
+      const index = g.at(-2);
+      const iso = toDate(g.map(Number));
+      if (iso) found.push({ iso, index, hasYear: true });
+      return ' '.repeat(match.length); // 찾은 부분은 지워서 다음 규칙과 겹치지 않게 한다
+    });
+  };
+  take(FULL, ([y, m, d]) => makeISO(y, m, d));
+  take(SHORT, ([y, m, d]) => makeISO(2000 + y, m, d));
+
+  const monthDays = [];
+  rest.replace(MONTH_DAY, (match, m, d, index) => {
+    monthDays.push({ m: Number(m), d: Number(d), index });
+    return match;
+  });
+  for (const md of monthDays) {
+    const before = [...found, ...monthDays.filter((x) => x.iso)]
+      .filter((x) => x.index < md.index && x.iso)
+      .sort((a, b) => b.index - a.index)[0];
+    let iso = null;
+    if (before) {
+      const [py, pm] = before.iso.split('-').map(Number);
+      iso = makeISO(md.m < pm ? py + 1 : py, md.m, md.d);
+    } else if (ref) {
+      const refYear = Number(ref.slice(0, 4));
+      iso = makeISO(refYear, md.m, md.d);
+      // 기준일보다 두 달 넘게 지난 날짜라면 내년으로 본다 (예: 12월에 본 "1.10")
+      if (iso && toDayNumber(iso) < toDayNumber(ref) - 60) iso = makeISO(refYear + 1, md.m, md.d);
+    }
+    if (iso) {
+      md.iso = iso;
+      found.push({ iso, index: md.index, hasYear: false });
+    }
+  }
+  return found.sort((a, b) => a.index - b.index);
+}
+
+/** "발급일로부터 93일", "구매일부터 1년", "30일 이내" 같은 기간 */
+function findDuration(text) {
+  if (!text) return null;
+  const m = String(text).match(/부터\s*(\d+)\s*(일|개월|달|년)/) || String(text).match(/(\d+)\s*(일)\s*(?:이내|간|동안)/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (m[2] === '일') return { days: n };
+  if (m[2] === '년') return { months: n * 12 };
+  return { months: n };
+}
+
+/**
+ * 기한(마지막으로 쓸 수 있는 날)을 계산한다.
+ * - 문구에 날짜가 있으면 마지막 날짜 (기간 "A ~ B"이면 B)
+ * - "발급일로부터 N일"이면 발급일 + N일. 발급일 문구가 없으면 등록한 날(registeredISO)을 발급일로 본다.
+ * @returns {{iso: string|null, source: 'date'|'duration'|null, assumedIssueDate: boolean}}
+ */
+function computeDeadline({ deadline_text, issued_text } = {}, ref, registeredISO = ref) {
+  const dates = findDates(deadline_text, ref);
+  if (dates.length) return { iso: dates.at(-1).iso, source: 'date', assumedIssueDate: false };
+
+  const dur = findDuration(deadline_text);
+  if (dur) {
+    const issued = findDates(issued_text, ref)[0]?.iso;
+    const base = issued || registeredISO;
+    if (!base) return { iso: null, source: null, assumedIssueDate: false };
+    const iso = dur.days !== undefined ? addDays(base, dur.days) : addMonths(base, dur.months);
+    return { iso, source: 'duration', assumedIssueDate: !issued };
+  }
+  return { iso: null, source: null, assumedIssueDate: false };
+}
+
+/** 이벤트 발표일: 발표 문구의 첫 번째 날짜 */
+function computeAnnounce(announce_text, ref) {
+  return findDates(announce_text, ref)[0]?.iso ?? null;
+}
+
+/** 남은 날짜 수 (오늘이 기한이면 0, 지났으면 음수). 기한이 없으면 null */
+function dday(iso, ref) {
+  if (!iso) return null;
+  return toDayNumber(iso) - toDayNumber(ref);
+}
+
+/** 화면 표시용 상태 */
+function urgency(days) {
+  if (days === null || days === undefined) return 'none';
+  if (days < 0) return 'expired';
+  if (days <= 3) return 'urgent'; // 오늘 포함 3일 이내: 빨강
+  if (days <= 7) return 'soon'; // 7일 이내: 주황
+  return 'normal';
+}
+
+/** 'D-3', 'D-DAY', '만료', '기한 없음' */
+function ddayLabel(days) {
+  if (days === null || days === undefined) return '기한 없음';
+  if (days < 0) return '만료';
+  if (days === 0) return 'D-DAY';
+  return `D-${days}`;
+}
+
+/**
+ * 목록을 나눠서 정렬한다.
+ * - active: 사용 가능. 기한이 가까운 순, 기한 없는 것은 맨 뒤
+ * - expired: 기한이 지난 것. 최근에 만료된 순
+ * - done: 사용 완료(이벤트는 응모 완료). 최근 처리 순
+ */
+function groupItems(items, ref) {
+  const active = [];
+  const expired = [];
+  const done = [];
+  for (const item of items) {
+    const days = dday(item.deadline, ref);
+    const withDays = { ...item, days };
+    if (item.done) done.push(withDays);
+    else if (days !== null && days < 0) expired.push(withDays);
+    else active.push(withDays);
+  }
+  const byDays = (a, b) => (a.days ?? Infinity) - (b.days ?? Infinity) || String(a.brand).localeCompare(String(b.brand));
+  active.sort(byDays);
+  expired.sort((a, b) => b.days - a.days);
+  done.sort((a, b) => String(b.doneAt ?? '').localeCompare(String(a.doneAt ?? '')));
+  return { active, expired, done };
+}
+
+// ---------- 5단계: 통신사·멤버십 월간 혜택 (F7) ----------
+
+/** 'YYYY-MM' */
+function monthKey(ref) {
+  return ref.slice(0, 7);
+}
+
+/** 그 달의 마지막 날 */
+function monthEnd(ref) {
+  const [y, m] = ref.split('-').map(Number);
+  return fromDayNumber(Date.UTC(y, m, 0) / DAY);
+}
+
+/**
+ * 월간 혜택은 매달 다시 생긴다. 기한은 이번 달 말일이고,
+ * 이번 달에 썼다고 표시(usedMonth)했을 때만 완료로 본다. 달이 바뀌면 자동으로 다시 "사용 가능"이 된다.
+ */
+function applyMonthly(item, ref) {
+  if (item.type !== '월간혜택') return item;
+  const used = item.usedMonth === monthKey(ref);
+  return { ...item, deadline: monthEnd(ref), done: used, doneAt: used ? item.doneAt : null };
+}
+
+// 브랜드 이름 정리: "스벅", "STARBUCKS", "스타벅스 코리아"를 모두 "스타벅스"로 묶어 검색할 수 있게 한다.
+
+const ALIASES = {
+  스타벅스: ['스타벅스', '스벅', 'starbucks', '스타벅스코리아'],
+  투썸플레이스: ['투썸플레이스', '투썸', 'twosomeplace', 'atwosomeplace'],
+  이디야커피: ['이디야커피', '이디야', 'ediya', 'ediyacoffee'],
+  메가MGC커피: ['메가mgc커피', '메가커피', '메가', 'megacoffee', 'mgc'],
+  컴포즈커피: ['컴포즈커피', '컴포즈', 'composecoffee'],
+  빽다방: ['빽다방', 'paikdabang'],
+  CU: ['cu', '씨유'],
+  GS25: ['gs25', '지에스25', 'gs편의점'],
+  세븐일레븐: ['세븐일레븐', '7-eleven', '7eleven', 'seveneleven'],
+  이마트24: ['이마트24', 'emart24'],
+  배스킨라빈스: ['배스킨라빈스', '베라', 'baskinrobbins', 'br'],
+  던킨: ['던킨', '던킨도너츠', 'dunkin'],
+  파리바게뜨: ['파리바게뜨', '파바', 'parisbaguette'],
+  뚜레쥬르: ['뚜레쥬르', 'touslesjours'],
+  맥도날드: ['맥도날드', '맥날', 'mcdonalds', "mcdonald's"],
+  버거킹: ['버거킹', 'burgerking'],
+  롯데리아: ['롯데리아', 'lotteria'],
+  맘스터치: ['맘스터치', 'momstouch'],
+  BBQ: ['bbq', '비비큐'],
+  교촌치킨: ['교촌치킨', '교촌'],
+  배달의민족: ['배달의민족', '배민', 'baemin'],
+  요기요: ['요기요', 'yogiyo'],
+  쿠팡이츠: ['쿠팡이츠', 'coupangeats'],
+  올리브영: ['올리브영', 'oliveyoung'],
+  다이소: ['다이소', 'daiso'],
+  CGV: ['cgv'],
+  메가박스: ['메가박스', 'megabox'],
+  롯데시네마: ['롯데시네마', 'lottecinema'],
+};
+
+/** 비교용 키: 소문자, 공백·기호 제거 */
+function brandKey(name) {
+  return String(name ?? '').toLowerCase().replace(/[\s·.,()\-_'’&]/g, '');
+}
+
+const LOOKUP = new Map();
+for (const [canonical, names] of Object.entries(ALIASES)) {
+  for (const n of names) LOOKUP.set(brandKey(n), canonical);
+}
+
+/** 알려진 브랜드면 대표 이름으로, 아니면 입력 그대로(앞뒤 공백 제거) */
+function normalizeBrand(name) {
+  if (!name) return null;
+  const key = brandKey(name);
+  if (LOOKUP.has(key)) return LOOKUP.get(key);
+  // "스타벅스 강남점", "CU 편의점"처럼 앞부분이 브랜드인 경우: 가장 길게 맞는 이름을 고른다
+  // (예: "메가박스 강남"은 "메가"가 아니라 "메가박스"). 영문 별명 뒤에 영문이 이어지면 다른 단어로 본다.
+  let best = null;
+  for (const [alias, canonical] of LOOKUP) {
+    if (alias.length < 2 || !key.startsWith(alias)) continue;
+    const next = key[alias.length] ?? '';
+    if (/[a-z]$/.test(alias) && /[a-z]/.test(next)) continue;
+    if (!best || alias.length > best.alias.length) best = { alias, canonical };
+  }
+  return best ? best.canonical : String(name).trim();
+}
+
+/** 검색어가 이 브랜드에 해당하는지 ("스벅"으로 검색해도 스타벅스가 나온다) */
+function brandMatches(query, brand) {
+  const q = brandKey(query);
+  if (!q) return true;
+  const b = brandKey(brand);
+  if (b.includes(q)) return true;
+  const canonicalOfQuery = LOOKUP.get(q);
+  return Boolean(canonicalOfQuery && brandKey(canonicalOfQuery) === b);
+}
+
+// 폰 스크린샷은 장당 2~3MB 라서 그대로 보내면 느리다.
+// 긴 변을 최대 1600px 로 줄인 JPEG 로 바꿔서 보낸다. (계산대에서 바코드를 읽을 수 있는 정도는 유지)
+const MAX_SIDE = 1600;
+const QUALITY = 0.88;
+
+function readAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('이미지를 열 수 없습니다.'));
+    img.src = src;
+  });
+}
+
+/** 파일 → 줄인 JPEG dataURL */
+async function shrinkImage(file) {
+  const original = await readAsDataURL(file);
+  const img = await loadImage(original);
+  const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  if (scale === 1 && file.size < 800 * 1024) return original;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', QUALITY);
+}
+
+const TYPES = ['기프티콘', '할인쿠폰', '이벤트', '해당없음'];
+
+const PROMPT = `너는 스마트폰 스크린샷을 읽는 도우미다.
+이미지가 기프티콘, 할인쿠폰, 이벤트 안내 중 무엇인지 구분하고, 적힌 내용을 아래 JSON 형식으로만 답하라.
+
+{
+  "type": "기프티콘 | 할인쿠폰 | 이벤트 | 해당없음 중 하나",
+  "brand": "사용할 수 있는 브랜드나 매장 이름 (예: 스타벅스, CU). 모르면 null",
+  "content": "상품명 또는 혜택 내용 (예: 아메리카노 T, 음료 1,000원 할인). 모르면 null",
+  "deadline_text": "유효기간, 사용기한, 응모 마감에 해당하는 문구를 이미지에 적힌 그대로. 없으면 null",
+  "announce_text": "이벤트 당첨자 발표 날짜 문구를 적힌 그대로. 없으면 null",
+  "issued_text": "발급일, 구매일, 선물받은 날짜 문구를 적힌 그대로. 없으면 null",
+  "condition": "최소 주문금액 같은 사용 조건. 없으면 null"
+}
+
+규칙:
+- 기한은 계산하거나 바꾸지 말고 이미지에 보이는 글자 그대로 옮긴다. (예: "유효기간 2027.03.15까지", "발급일로부터 93일")
+- 바코드 아래 숫자(쿠폰 번호)는 적지 않는다.
+- 기프티콘: 상품 교환용 모바일 상품권. 할인쿠폰: 금액이나 비율을 깎아 주는 쿠폰. 이벤트: 응모·참여 안내.
+- 위 셋이 아니면 type 을 "해당없음"으로 하고 나머지는 null 로 둔다.
+- JSON 외의 설명은 쓰지 않는다.`;
+
+const TYPE_ALIASES = {
+  기프티콘: '기프티콘', 모바일상품권: '기프티콘', 상품권: '기프티콘', 교환권: '기프티콘', gifticon: '기프티콘',
+  할인쿠폰: '할인쿠폰', 쿠폰: '할인쿠폰', 할인: '할인쿠폰', coupon: '할인쿠폰',
+  이벤트: '이벤트', event: '이벤트', 응모: '이벤트',
+  해당없음: '해당없음', 없음: '해당없음', 기타: '해당없음', none: '해당없음', null: '해당없음',
+};
+
+const FIELDS = ['brand', 'content', 'deadline_text', 'announce_text', 'issued_text', 'condition'];
+
+class ParseError extends Error {}
+
+// 답변 문자열에서 첫 번째 { ... } 덩어리를 찾는다. (```json 감싸기, 앞뒤 설명 무시)
+function findJsonObject(text) {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inStr = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (ch === '\\') i++;
+      else if (ch === '"') inStr = false;
+    } else if (ch === '"') inStr = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth === 0) return text.slice(start, i + 1);
+  }
+  return null;
+}
+
+function cleanString(v) {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim();
+  if (!s || ['null', 'none', '없음', 'n/a', '-'].includes(s.toLowerCase())) return null;
+  return s;
+}
+
+/** gemma4 답변을 정해진 형식의 객체로 바꾼다. 형식이 맞지 않으면 ParseError. */
+function parseModelOutput(text) {
+  const raw = findJsonObject(String(text ?? ''));
+  if (!raw) throw new ParseError('답변에서 JSON 을 찾지 못했습니다.');
+  let obj;
+  try {
+    obj = JSON.parse(raw);
+  } catch {
+    throw new ParseError('답변의 JSON 형식이 올바르지 않습니다.');
+  }
+  if (typeof obj !== 'object' || Array.isArray(obj)) throw new ParseError('JSON 객체가 아닙니다.');
+
+  const typeKey = String(obj.type ?? 'null').replace(/\s/g, '').toLowerCase();
+  const type = TYPE_ALIASES[typeKey];
+  if (!type) throw new ParseError(`알 수 없는 종류입니다: ${obj.type}`);
+
+  const out = { type };
+  for (const f of FIELDS) out[f] = type === '해당없음' ? null : cleanString(obj[f]);
+  return out;
+}
+
+
+const store=(()=>{// 폰 브라우저 안(IndexedDB)에 혜택 목록과 스크린샷을 저장한다. 서버에는 저장하지 않는다.
+// localStorage 는 용량이 작아(보통 5MB) 이미지를 여러 장 담기 어려워서 IndexedDB 를 쓴다.
+
+const DB_NAME = 'coupon-benefit-manager';
+const STORE = 'items';
+let dbPromise = null;
+let memory = null; // IndexedDB 를 쓸 수 없는 환경(일부 사생활 보호 모드)용 임시 저장
+
+function openDb() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if (!('indexedDB' in globalThis)) return reject(new Error('no indexedDB'));
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+async function withStore(mode, fn) {
+  try {
+    const db = await openDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const result = fn(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(result?.result ?? result);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (err) {
+    console.warn('IndexedDB 를 쓸 수 없어 이 화면에서만 임시로 저장합니다.', err);
+    memory ??= new Map();
+    return null;
+  }
+}
+
+const isPersistent = async () => {
+  try {
+    await openDb();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+async function getAll() {
+  if (memory) return [...memory.values()];
+  const r = await withStore('readonly', (s) => s.getAll());
+  return memory ? [...memory.values()] : r ?? [];
+}
+
+async function put(item) {
+  if (memory) return memory.set(item.id, item);
+  await withStore('readwrite', (s) => s.put(item));
+  if (memory) memory.set(item.id, item);
+}
+
+async function remove(id) {
+  if (memory) return memory.delete(id);
+  await withStore('readwrite', (s) => s.delete(id));
+}
+
+return {isPersistent,getAll,put,remove};})();
+// 모바일 화면. 등록 → gemma4 분석 → 기한 계산 → 폰에 저장 → 임박 순 목록.
+// 4단계: 등록·목록·검색·크게 보기·사용 완료 / 5단계: 수정(F8), 직접 추가, 월간 혜택(F7)
+const $ = (sel) => document.querySelector(sel);
+const state = { items: [], filter: '전체', query: '', current: null, editing: null };
+
+// ---------- 화면 요소 만들기 (gemma4 가 읽은 글자는 textContent 로만 넣는다) ----------
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v);
+  }
+  for (const c of children.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+
+function toast(message, ms = 2500) {
+  const t = $('#toast');
+  t.textContent = message;
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+const fmtDate = (iso) => (iso ? iso.replaceAll('-', '.') : '');
+const typeLabel = (t) => ({ 할인쿠폰: '쿠폰', 월간혜택: '월간 혜택' }[t] || t);
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+const clean = (s) => (s && String(s).trim()) || null;
+
+// ---------- 목록 ----------
+function card(item) {
+  const level = urgency(item.days);
+  const metaParts = [];
+  if (item.type === '월간혜택') metaParts.push(`매달 반복 · 이번 달 ${fmtDate(item.deadline).slice(5)}까지`);
+  else if (item.deadline) metaParts.push(`${item.type === '이벤트' ? '응모 마감' : '기한'} ${fmtDate(item.deadline)}`);
+  if (item.announce) metaParts.push(`발표 ${fmtDate(item.announce)}`);
+  if (item.condition) metaParts.push(item.condition);
+  return el('li', { class: 'card', onclick: () => openDetail(item.id), 'data-id': item.id },
+    item.image ? el('img', { src: item.image, alt: '' }) : el('div', { class: 'thumb-empty' }, typeLabel(item.type).slice(0, 2)),
+    el('div', { class: 'main' },
+      el('div', {},
+        el('span', { class: 'brand' }, item.brand || '브랜드 모름'),
+        el('span', { class: `type ${item.type}` }, typeLabel(item.type)),
+        item.demo && el('span',{class:'review'},'시연'),
+        item.needsReview && el('span', { class: 'review' }, '확인 필요')
+      ),
+      el('div', { class: 'content' }, item.content || ''),
+      el('div', { class: 'meta' }, metaParts.join(' · '))
+    ),
+    el('span', { class: `dday ${level}` }, item.done ? '완료' : ddayLabel(item.days))
+  );
+}
+
+function visible(item) {
+  if (state.filter !== '전체' && item.type !== state.filter) return false;
+  return brandMatches(state.query, item.brand);
+}
+
+function render() {
+  const today = todayISO();
+  const all = state.items.map((i) => applyMonthly(i, today));
+  const groups = groupItems(all.filter(visible), today);
+  const fill = (id, list) => $(id).replaceChildren(...list.map(card));
+  fill('#list-active', groups.active);
+  fill('#list-expired', groups.expired);
+  fill('#list-done', groups.done);
+  $('#count-active').textContent = groups.active.length ? `${groups.active.length}개` : '';
+  $('#count-expired').textContent = `${groups.expired.length}개`;
+  $('#count-done').textContent = `${groups.done.length}개`;
+  $('#sec-expired').hidden = groups.expired.length === 0;
+  $('#sec-done').hidden = groups.done.length === 0;
+  $('#empty').hidden = groups.active.length > 0; $('#empty').textContent=state.items.length?'해당하는 사용 가능 혜택이 없습니다.':'아직 등록한 혜택이 없습니다. 시연 예시 또는 스크린샷을 등록하세요.';
+
+  // 7일 안에 끝나는 혜택 알림 (검색·필터와 상관없이 전체 기준)
+  const soon = groupItems(all, today).active.filter((i) => i.days !== null && i.days <= 7);
+  $('#stat-active').textContent=groupItems(all,today).active.length; $('#stat-soon').textContent=soon.length; $('#stat-done').textContent=groupItems(all,today).done.length;
+  const alert = $('#alert');
+  alert.hidden = soon.length === 0;
+  if (soon.length) {
+    const first = soon[0];
+    alert.textContent = `7일 안에 끝나는 혜택이 ${soon.length}개 있어요. 가장 급한 것: ${first.brand || ''} ${first.content || ''} (${ddayLabel(first.days)})`;
+  }
+}
+
+async function reload() {
+  state.items = await store.getAll();
+  render();
+}
+
+// ---------- 등록 ----------
+function buildItem(data, image) {
+  const today = todayISO();
+  const deadline = computeDeadline(data, today, null);
+  const dates=findDates(data.deadline_text,today);
+  if(dates.length && !dates.some(d=>d.hasYear)) deadline.iso=null;
+  if(deadline.assumedIssueDate) deadline.iso=null;
+  return {
+    id: newId(),
+    type: data.type,
+    brand: normalizeBrand(data.brand),
+    content: data.content,
+    condition: data.condition,
+    deadlineText: data.deadline_text,
+    announceText: data.announce_text,
+    issuedText: data.issued_text,
+    deadline: deadline.iso,
+    deadlineSource: deadline.source,
+    assumedIssueDate: deadline.assumedIssueDate,
+    announce: data.type === '이벤트' ? computeAnnounce(data.announce_text, today) : null,
+    image,
+    createdAt: today,
+    done: false,
+    doneAt: null,
+    // 기한을 못 읽었으면 사용자가 확인하도록 표시
+    needsReview: !deadline.iso,
+  };
+}
+
+// 분석에 실패한 스크린샷: 버리지 않고 "확인 필요"로 저장해 두고 직접 입력하게 한다
+function draftItem(image, reason) {
+  return {
+    id: newId(), type: '기프티콘', brand: null, content: null, condition: null,
+    deadlineText: null, announceText: null, issuedText: null,
+    deadline: null, deadlineSource: null, assumedIssueDate: false, announce: null,
+    image, createdAt: todayISO(), done: false, doneAt: null,
+    needsReview: true, reviewReason: reason,
+  };
+}
+
+async function analyze(image) {
+  let error;
+  for(let i=0;i<2;i++) {
+    const res=await fetch('https://krchoi.com/gemma4/v1/chat/completions', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'gemma4',messages:[{role:'user',content:[{type:'text',text:PROMPT},{type:'image_url',image_url:{url:image}}]}]}),signal:AbortSignal.timeout(90000)});
+    if(!res.ok) throw new Error('AI 서버 오류 '+res.status);
+    const body=await res.json();
+    try {const data=parseModelOutput(body.choices?.[0]?.message?.content); $('#server-status').textContent='Gemma4 응답 확인'; return data;} catch(e){error=e;}
+  }
+  throw error;
+}
+
+async function handleFiles(files) {
+  const list = [...files];
+  if (!list.length) return;
+  if (!$('#safe-confirm').checked) {toast('쿠폰번호와 바코드를 가린 사진인지 확인해 주세요.',5000);return;}
+  if(state.busy) return;
+  state.busy=true; $('#file-input').disabled=true;
+  const progress = $('#progress');
+  progress.hidden = false;
+  let added = 0;
+  let review = 0;
+  const skipped = [];
+  const failed = [];
+  for (const [i, file] of list.entries()) {
+    progress.textContent = `분석 중 ${i + 1} / ${list.length} ... gemma4 가 스크린샷을 읽고 있어요`;
+    let image;
+    try {
+      image = await shrinkImage(file);
+    } catch (err) {
+      failed.push(`${file.name}: ${err.message}`);
+      continue;
+    }
+    try {
+      const data = await analyze(image);
+      if (data.type === '해당없음') {
+        skipped.push(file.name);
+        continue;
+      }
+      const item = buildItem(data, image);
+      if (item.needsReview) review++;
+      await store.put(item);
+      added++;
+    } catch (err) {
+      await store.put(draftItem(image, err.message));
+      review++;
+      added++;
+    }
+    await reload();
+  }
+  progress.hidden = true; state.busy=false; $('#file-input').disabled=false;
+  const parts = [`${added}개 등록`];
+  if (review) parts.push(`${review}개는 확인 필요`);
+  if (skipped.length) parts.push(`혜택이 아닌 사진 ${skipped.length}개 건너뜀`);
+  if (failed.length) parts.push(`${failed.length}개 실패`);
+  toast(parts.join(' · '), review || failed.length ? 5000 : 2500);
+  if (failed.length) console.warn(failed);
+  await reload();
+}
+
+// ---------- 상세 (원본 크게 보기, 사용 완료, 수정, 삭제) ----------
+function openDetail(id) {
+  const raw = state.items.find((x) => x.id === id);
+  if (!raw) return;
+  const item = applyMonthly(raw, todayISO());
+  state.current = raw;
+  $('#detail-img').src = item.image || '';
+  $('#detail-img').hidden = !item.image;
+  const deadlineRow = item.type === '월간혜택'
+    ? ['기한', `매달 말일 (이번 달 ${fmtDate(item.deadline)})`]
+    : [item.type === '이벤트' ? '응모 마감' : '기한', item.deadline ? fmtDate(item.deadline) : '기한 미확인'];
+  const rows = [
+    ['종류', typeLabel(item.type)],
+    ['내용', item.content],
+    deadlineRow,
+    ['발표일', item.announce && fmtDate(item.announce)],
+    ['조건', item.condition],
+    ['읽은 문구', item.deadlineText],
+  ].filter(([, v]) => v);
+  $('#detail-info').replaceChildren(
+    ...[
+      el('div', { class: 'brand' }, item.brand || '브랜드 모름'),
+      el('dl', {}, rows.map(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
+      item.assumedIssueDate && el('p', { class: 'note' }, '발급일이 보이지 않아 등록한 날을 발급일로 보고 계산했어요. 다르면 수정해 주세요.'),
+      item.needsReview && el('p', { class: 'note' }, item.reviewReason
+        ? `자동으로 읽지 못했어요. 수정을 눌러 직접 입력해 주세요. (${item.reviewReason})`
+        : '기한을 읽지 못했어요. 수정을 눌러 확인해 주세요.'),
+    ].filter(Boolean)
+  );
+  $('#btn-done').textContent = item.type === '월간혜택'
+    ? (item.done ? '이번 달 사용 취소' : '이번 달 사용함')
+    : item.done ? '사용 안 함으로' : item.type === '이벤트' ? '응모 완료' : '사용 완료';
+  $('#detail').showModal();
+}
+
+async function toggleDone() {
+  const item = state.current;
+  if (!item) return;
+  let next;
+  if (item.type === '월간혜택') {
+    const thisMonth = monthKey(todayISO());
+    const used = item.usedMonth === thisMonth;
+    next = { ...item, usedMonth: used ? null : thisMonth, doneAt: used ? null : new Date().toISOString() };
+  } else {
+    next = { ...item, done: !item.done, doneAt: item.done ? null : new Date().toISOString() };
+  }
+  await store.put(next);
+  $('#detail').close();
+  toast(applyMonthly(next, todayISO()).done ? '완료로 옮겼어요' : '사용 가능으로 되돌렸어요');
+  await reload();
+}
+
+// 실수로 지우지 않게, 2초 안에 한 번 더 누르면 삭제한다 (브라우저 확인창 대신)
+function confirmDelete() {
+  const btn = $('#btn-delete');
+  if (btn.dataset.armed === '1') return true;
+  btn.dataset.armed = '1';
+  btn.textContent = '한 번 더 누르면 삭제';
+  setTimeout(() => { btn.dataset.armed = ''; btn.textContent = '삭제'; }, 2000);
+  return false;
+}
+
+async function deleteItem() {
+  const item = state.current;
+  if (!item || !confirmDelete()) return;
+  await store.remove(item.id);
+  $('#detail').close();
+  toast('삭제했어요');
+  await reload();
+}
+
+// ---------- 수정 / 직접 추가 (F8) ----------
+function syncEditorFields() {
+  const form = $('#edit-form');
+  const type = form.type.value;
+  form.querySelector('[data-for="deadline"]').hidden = type === '월간혜택';
+  form.querySelector('[data-for="announce"]').hidden = type !== '이벤트';
+  form.querySelector('[data-for="monthly"]').hidden = type !== '월간혜택';
+  $('#deadline-label').textContent = type === '이벤트' ? '응모 마감일' : '기한';
+}
+
+function openEditor(item = null) {
+  state.editing = item;
+  const form = $('#edit-form');
+  form.reset();
+  $('#edit-title').textContent = item ? '혜택 수정' : '혜택 직접 추가';
+  form.type.value = item?.type || '기프티콘';
+  form.brand.value = item?.brand || '';
+  form.content.value = item?.content || '';
+  form.condition.value = item?.condition || '';
+  form.deadline.value = item?.deadline || '';
+  form.announce.value = item?.announce || '';
+  syncEditorFields();
+  if ($('#detail').open) $('#detail').close();
+  $('#editor').returnValue = ''; // 뒤로가기/ESC 로 닫으면 저장하지 않도록 초기화
+  $('#editor').showModal();
+}
+
+async function saveEditor() {
+  const form = $('#edit-form');
+  const base = state.editing || draftItem(null, null);
+  const type = form.type.value;
+  const deadlineInput = form.deadline.value || null;
+  const next = {
+    ...base,
+    type,
+    brand: normalizeBrand(clean(form.brand.value)),
+    content: clean(form.content.value),
+    condition: clean(form.condition.value),
+    announce: type === '이벤트' ? form.announce.value || null : null,
+    needsReview: type !== '월간혜택' && !deadlineInput,
+    reviewReason: null,
+  };
+  if (type !== '월간혜택' && deadlineInput !== base.deadline) {
+    next.deadline = deadlineInput;
+    next.deadlineSource = 'manual';
+    next.assumedIssueDate = false;
+  }
+  const file = form.image.files?.[0];
+  if (file) next.image = await shrinkImage(file);
+  await store.put(next);
+  toast(state.editing ? '수정했어요' : '추가했어요');
+  state.editing = null;
+  await reload();
+}
+
+// ---------- 시작 ----------
+function checkServer(){ $('#server-status').textContent='Gemma4 · 분석 시 연결'; }
+async function loadDemo(){
+ const today=todayISO();
+ const examples=[['기프티콘','스타벅스','아메리카노 T',2,''],['할인쿠폰','배달의민족','5,000원 할인',5,'20,000원 이상 주문'],['이벤트','CU','출석 체크 이벤트',10,'앱에서 참여'],['기프티콘','스타벅스','카페라떼',18,''],['할인쿠폰','올리브영','3,000원 할인',-2,'30,000원 이상 구매']];
+ for(const [i,[type,brand,content,days,condition]] of examples.entries()) await store.put({id:'demo-'+i,type,brand,content,condition,deadline:addDays(today,days),announce:type==='이벤트'?addDays(today,days+7):null,createdAt:today,done:false,demo:true});
+ await reload(); toast('가상 시연 데이터 5개를 등록했습니다. AI 분석 결과가 아닙니다.');
+}
+$('#demo-add').addEventListener('click',loadDemo);
+$('#demo-clear').addEventListener('click',async()=>{for(const item of state.items.filter(i=>i.demo)) await store.remove(item.id);await reload();toast('시연 데이터 삭제');});
+$('#file-input').addEventListener('change', async (e) => {
+  await handleFiles(e.target.files);
+  e.target.value = '';
+});
+$('#search').addEventListener('input', (e) => { state.query = e.target.value; render(); });
+$('#filters').addEventListener('click', (e) => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  state.filter = btn.dataset.type;
+  document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === btn));
+  render();
+});
+$('#btn-done').addEventListener('click', toggleDone);
+$('#btn-edit').addEventListener('click', () => openEditor(state.current));
+$('#btn-delete').addEventListener('click', deleteItem);
+$('#btn-close').addEventListener('click', () => $('#detail').close());
+$('#btn-add').addEventListener('click', () => openEditor(null));
+$('#edit-form').type.addEventListener('change', syncEditorFields);
+$('#editor').addEventListener('close', async () => {
+  if ($('#editor').returnValue === 'save') await saveEditor();
+  else state.editing = null;
+});
+
+if (!(await store.isPersistent())) toast('이 브라우저에서는 저장이 안 돼서, 창을 닫으면 목록이 사라져요.', 5000);
+await reload();
+checkServer();
+
+// 테스트에서 쓸 수 있게 노출
+window.__app = { state, reload, handleFiles };
+
+})();
+</script>
+</body>
+</html>
