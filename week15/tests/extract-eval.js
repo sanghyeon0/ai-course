@@ -7,6 +7,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { extractFromImage } from '../server/extract.js';
 import { config } from '../server/config.js';
+import { computeDeadline, todayISO } from '../public/js/deadline.js';
 
 const args = process.argv.slice(2);
 const answersPath = args.find((a) => !a.startsWith('--'));
@@ -19,16 +20,11 @@ if (!answersPath) {
 
 const norm = (s) => String(s ?? '').replace(/\s/g, '').toLowerCase();
 
-// 기한 문구 안에 정답 날짜의 월·일(과 연도)이 들어 있는지 확인한다.
-// (3단계에서 기한 계산 로직을 만들면 실제 날짜로 비교하도록 바꾼다)
-export function deadlineTextMatches(text, expectedIso) {
-  if (!expectedIso) return text === null;
-  if (!text) return false;
-  const [y, m, d] = expectedIso.split('-').map(Number);
-  const nums = (text.match(/\d+/g) || []).map(Number);
-  const hasMonthDay = nums.some((n, i) => n === m && nums[i + 1] === d);
-  const yearOk = !nums.some((n) => n > 31) || nums.includes(y) || nums.includes(y % 100);
-  return hasMonthDay && yearOk;
+// 3단계부터: gemma4 가 읽은 기한 문구를 기한 계산 로직으로 날짜로 바꾼 뒤 정답 날짜와 비교한다.
+// 정답표에 기준일(ref)이 있으면 그 날짜를, 없으면 오늘을 기준으로 연도 없는 날짜를 해석한다.
+function deadlineMatches(data, expectedIso, ref) {
+  const { iso } = computeDeadline(data, ref, ref);
+  return { ok: iso === (expectedIso ?? null), iso };
 }
 
 const answers = JSON.parse(await readFile(answersPath, 'utf8'));
@@ -46,7 +42,9 @@ for (const a of answers) {
     row.attempts = r.attempts;
     row.typeOk = r.data.type === a.type;
     row.brandOk = a.type === '해당없음' ? true : norm(r.data.brand).includes(norm(a.brand)) || norm(a.brand).includes(norm(r.data.brand) || '\u0000');
-    row.deadlineOk = a.type === '해당없음' ? true : deadlineTextMatches(r.data.deadline_text, a.deadline);
+    const dm = deadlineMatches(r.data, a.deadline, a.ref || todayISO());
+    row.deadlineIso = dm.iso;
+    row.deadlineOk = a.type === '해당없음' ? true : dm.ok;
   } catch (err) {
     row.error = err.message;
     row.typeOk = row.brandOk = row.deadlineOk = false;
@@ -67,7 +65,7 @@ const summary = [
   `| 항목 | 결과 |`,
   `| --- | --- |`,
   `| 혜택 이미지 종류 일치 | ${count(benefit, 'typeOk')} / ${benefit.length} |`,
-  `| 혜택 이미지 기한 문구 일치 | ${count(benefit, 'deadlineOk')} / ${benefit.length} |`,
+  `| 혜택 이미지 기한 일치 | ${count(benefit, 'deadlineOk')} / ${benefit.length} |`,
   `| 혜택 이미지 브랜드 일치 | ${count(benefit, 'brandOk')} / ${benefit.length} |`,
   `| 해당 없는 사진 걸러냄 | ${count(none, 'typeOk')} / ${none.length} |`,
   `| 형식 오류(2번 모두 실패) | ${parseFail} |`,
@@ -76,10 +74,10 @@ const summary = [
 ].join('\n');
 
 const detail = [
-  `| 파일 | 정답 종류 | 응답 종류 | 응답 브랜드 | 응답 기한 문구 | 종류 | 브랜드 | 기한 |`,
-  `| --- | --- | --- | --- | --- | --- | --- | --- |`,
+  `| 파일 | 정답 종류 | 응답 종류 | 응답 브랜드 | 응답 기한 문구 | 계산한 기한 | 정답 기한 | 종류 | 브랜드 | 기한 |`,
+  `| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |`,
   ...rows.map((r) =>
-    `| ${r.file} | ${r.expect.type} | ${r.got?.type ?? '오류'} | ${r.got?.brand ?? ''} | ${r.got?.deadline_text ?? r.error ?? ''} | ${r.typeOk ? 'O' : 'X'} | ${r.brandOk ? 'O' : 'X'} | ${r.deadlineOk ? 'O' : 'X'} |`
+    `| ${r.file} | ${r.expect.type} | ${r.got?.type ?? '오류'} | ${r.got?.brand ?? ''} | ${r.got?.deadline_text ?? r.error ?? ''} | ${r.deadlineIso ?? ''} | ${r.expect.deadline ?? ''} | ${r.typeOk ? 'O' : 'X'} | ${r.brandOk ? 'O' : 'X'} | ${r.deadlineOk ? 'O' : 'X'} |`
   ),
 ].join('\n');
 
