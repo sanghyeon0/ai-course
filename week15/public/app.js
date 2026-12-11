@@ -48,7 +48,7 @@ function card(item) {
   if (item.announce) metaParts.push(`발표 ${fmtDate(item.announce)}`);
   if (item.condition) metaParts.push(item.condition);
   return el('li', { class: 'card', onclick: () => openDetail(item.id), 'data-id': item.id },
-    el('img', { src: item.image || '', alt: '' }),
+    item.image ? el('img', { src: item.image, alt: '' }) : el('div', { class: 'thumb-empty' }, typeLabel(item.type).slice(0, 2)),
     el('div', { class: 'main' },
       el('div', {},
         el('span', { class: 'brand' }, item.brand || '브랜드 모름'),
