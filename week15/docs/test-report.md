@@ -173,8 +173,8 @@
 | 임박 순 정렬, D-day | 통과 | D-12 → D-19 → D-21 | `screenshots/android-01-list.png` |
 | 브랜드 검색 (`cu`) | 통과 | CU만 남음 | `screenshots/android-02-search-cu.png` |
 | 종류 필터 (이벤트) | 통과 | CU 이벤트만 남음 | `screenshots/android-03-filter-event.png` |
-| 원본 크게 보기, 사용 완료 | | | |
-| 브라우저를 완전히 닫았다 다시 열기 | | | |
+| 사용 완료 | 통과 | GS25, CU 이벤트를 완료 처리 → "사용 완료 2개" 칸으로 이동, 사용 가능은 투썸플레이스 1개 | `screenshots/android-05-done.png` |
+| 다시 열어도 목록 유지 | 통과 | 새 탭으로 다시 접속해도 사용 가능·사용 완료 목록이 그대로 (IndexedDB 저장) | `screenshots/android-06-reopen.png` |
 
 **발견한 점:** 최신 안드로이드의 사진 선택 화면은 다운로드 폴더를 보여 주지 않아, PC에서 파일을 끌어다 놓는 것만으로는 이미지가 보이지 않았다. `adb push`로 사진 폴더에 넣고 미디어 다시 읽기를 실행해 해결했다. 실제 폰에서는 갤러리에 있는 스크린샷이 바로 보이므로 앱 문제는 아니다.
 
