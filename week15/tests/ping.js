@@ -25,7 +25,14 @@ let ok = await timed('텍스트 응답', () => chat({ prompt: '연결 확인입�
 
 const imagePath = process.argv[2];
 if (imagePath) {
-  const b64 = (await readFile(imagePath)).toString('base64');
+  let file;
+  try {
+    file = await readFile(imagePath);
+  } catch {
+    console.log(`[실패] 이미지 파일을 찾을 수 없습니다: ${imagePath}\n  파일 이름과 위치를 확인하세요.`);
+    process.exit(1);
+  }
+  const b64 = file.toString('base64');
   ok = (await timed('이미지 응답', () =>
     chat({ prompt: '이 이미지에 무엇이 보이는지 한국어 한 문장으로 설명하세요.', imageBase64: b64, imageMime: /\.png$/i.test(imagePath) ? 'image/png' : 'image/jpeg' })
   )) && ok;
