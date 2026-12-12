@@ -5,6 +5,7 @@ import {
 } from './js/deadline.js';
 import { normalizeBrand, brandMatches } from './js/brands.js';
 import { shrinkImage } from './js/image.js';
+import { sameImage, sameBenefit } from './js/duplicate.js';
 import * as store from './js/store.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -154,6 +155,7 @@ async function handleFiles(files) {
   let review = 0;
   const skipped = [];
   const failed = [];
+  let dup = 0;
   for (const [i, file] of list.entries()) {
     progress.textContent = `분석 중 ${i + 1} / ${list.length} ... gemma4 가 스크린샷을 읽고 있어요`;
     let image;
@@ -163,6 +165,11 @@ async function handleFiles(files) {
       failed.push(`${file.name}: ${err.message}`);
       continue;
     }
+    const existing = await store.getAll();
+    if (sameImage(existing, image)) { // 같은 사진은 gemma4 에 보내지도 않는다
+      dup++;
+      continue;
+    }
     try {
       const data = await analyze(image);
       if (data.type === '해당없음') {
@@ -170,6 +177,10 @@ async function handleFiles(files) {
         continue;
       }
       const item = buildItem(data, image);
+      if (sameBenefit(existing, item)) {
+        dup++;
+        continue;
+      }
       if (item.needsReview) review++;
       await store.put(item);
       added++;
@@ -183,6 +194,7 @@ async function handleFiles(files) {
   progress.hidden = true;
   const parts = [`${added}개 등록`];
   if (review) parts.push(`${review}개는 확인 필요`);
+  if (dup) parts.push(`이미 등록된 혜택 ${dup}개 건너뜀`);
   if (skipped.length) parts.push(`혜택이 아닌 사진 ${skipped.length}개 건너뜀`);
   if (failed.length) parts.push(`${failed.length}개 실패`);
   toast(parts.join(' · '), review || failed.length ? 5000 : 2500);
