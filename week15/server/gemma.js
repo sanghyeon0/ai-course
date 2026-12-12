@@ -10,11 +10,12 @@ export class GemmaError extends Error {}
  * @param {string} opts.prompt        질문
  * @param {string|null} opts.imageBase64  이미지(base64, data: 접두어 없이). 없으면 null
  * @param {boolean} opts.json         JSON 으로만 답하게 할지 (Ollama format 옵션)
+ * @param {string} opts.imageMime      이미지 형식 (기본 image/jpeg)
  */
-export async function chat({ prompt, imageBase64 = null, json = false }) {
+export async function chat({ prompt, imageBase64 = null, json = false, imageMime = 'image/jpeg' }) {
   const call = config.apiStyle === 'openai' ? chatOpenAI : chatOllama;
   try {
-    return await call({ prompt, imageBase64, json });
+    return await call({ prompt, imageBase64, json, imageMime });
   } catch (err) {
     if (err instanceof GemmaError) throw err;
     if (err.name === 'TimeoutError') {
@@ -61,11 +62,11 @@ async function chatOllama({ prompt, imageBase64, json }) {
   return content;
 }
 
-async function chatOpenAI({ prompt, imageBase64 }) {
+async function chatOpenAI({ prompt, imageBase64, imageMime }) {
   const content = imageBase64
     ? [
         { type: 'text', text: prompt },
-        { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${imageBase64}` } },
+        { type: 'image_url', image_url: { url: `data:${imageMime};base64,${imageBase64}` } },
       ]
     : prompt;
   const body = {

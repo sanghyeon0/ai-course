@@ -22,9 +22,9 @@ const get = (key, fallback) => process.env[key] ?? fileEnv[key] ?? fallback;
 
 export const config = {
   root,
-  gemmaUrl: get('GEMMA_URL', 'http://localhost:11434').replace(/\/+$/, ''),
+  gemmaUrl: get('GEMMA_URL', 'https://krchoi.com/gemma4').replace(/\/+$/, ''),
   model: get('GEMMA_MODEL', 'gemma4'),
-  apiStyle: get('API_STYLE', 'ollama').toLowerCase(),
+  apiStyle: get('API_STYLE', 'openai').toLowerCase(),
   apiKey: get('GEMMA_API_KEY', ''),
   port: Number(get('PORT', 3000)),
   timeoutMs: Number(get('TIMEOUT_MS', 120000)),

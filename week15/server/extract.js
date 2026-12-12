@@ -85,11 +85,11 @@ export function parseModelOutput(text) {
  * 이미지 한 장을 분석한다. 형식이 틀리면 한 번 더 요청한다.
  * @returns {{data: object, attempts: number, raw: string}}
  */
-export async function extractFromImage(imageBase64, { chatFn = chat } = {}) {
+export async function extractFromImage(imageBase64, { chatFn = chat, imageMime = 'image/jpeg' } = {}) {
   let lastError;
   let raw = '';
   for (let attempt = 1; attempt <= 2; attempt++) {
-    raw = await chatFn({ prompt: PROMPT, imageBase64, json: true });
+    raw = await chatFn({ prompt: PROMPT, imageBase64, json: true, imageMime });
     try {
       return { data: parseModelOutput(raw), attempts: attempt, raw };
     } catch (err) {

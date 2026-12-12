@@ -27,7 +27,7 @@ const imagePath = process.argv[2];
 if (imagePath) {
   const b64 = (await readFile(imagePath)).toString('base64');
   ok = (await timed('이미지 응답', () =>
-    chat({ prompt: '이 이미지에 무엇이 보이는지 한국어 한 문장으로 설명하세요.', imageBase64: b64 })
+    chat({ prompt: '이 이미지에 무엇이 보이는지 한국어 한 문장으로 설명하세요.', imageBase64: b64, imageMime: /\.png$/i.test(imagePath) ? 'image/png' : 'image/jpeg' })
   )) && ok;
 }
 

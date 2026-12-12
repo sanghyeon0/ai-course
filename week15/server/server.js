@@ -77,12 +77,14 @@ async function handleExtract(req, res) {
     if (err.status === 413) return sendJson(res, 413, { ok: false, error: '이미지가 너무 큽니다 (10MB 이하).' });
     return sendJson(res, 400, { ok: false, error: '요청 형식이 올바르지 않습니다.' });
   }
-  const image = typeof body?.image === 'string' ? body.image.replace(/^data:image\/[\w+.-]+;base64,/, '') : '';
+  const raw = typeof body?.image === 'string' ? body.image : '';
+  const imageMime = raw.match(/^data:(image\/[\w+.-]+);base64,/)?.[1] || 'image/jpeg';
+  const image = raw.replace(/^data:image\/[\w+.-]+;base64,/, '');
   if (!image) return sendJson(res, 400, { ok: false, error: '이미지가 없습니다.' });
 
   if (config.mock) return sendJson(res, 200, { ok: true, ...mockExtract() });
   try {
-    const result = await extractFromImage(image);
+    const result = await extractFromImage(image, { imageMime });
     sendJson(res, 200, { ok: true, data: result.data, attempts: result.attempts });
   } catch (err) {
     const status = err instanceof GemmaError ? 502 : 422;

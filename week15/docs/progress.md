@@ -9,13 +9,16 @@ Node.js 18 이상만 있으면 된다. 외부 패키지는 쓰지 않는다.
 
 ```bash
 cd week15
-cp .env.example .env      # 실습 서버 주소, 모델 이름을 적는다 (Windows: copy .env.example .env)
 npm start                  # 서버 실행. 화면에 나온 "폰에서 접속" 주소를 폰 브라우저로 연다
 npm run mock               # 실습 서버 없이 정해진 응답으로 화면만 확인
 npm test                   # 단위 테스트
 ```
 
 폰과 PC는 같은 와이파이에 연결해야 한다. Windows에서 처음 실행할 때 방화벽 허용 창이 뜨면 "개인 네트워크"를 허용한다.
+
+## 실습 서버 설정
+
+기본값은 수업 실습 서버 `https://krchoi.com/gemma4` (OpenAI 호환 방식, `/v1/chat/completions`), 모델 `gemma4`다. 그래서 `.env` 없이 `npm start`만 하면 된다. 다른 서버를 쓸 때만 `.env.example`을 `.env`로 복사해서 고친다. 이 주소가 실제로 응답하는지는 1단계 실습 서버 확인에서 기록한다.
 
 ## 기획서 대비 바뀐 점
 
