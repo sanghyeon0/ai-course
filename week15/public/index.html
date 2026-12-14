@@ -14,6 +14,7 @@
     <span id="server-status" class="server-status" title="gemma4 연결 상태">연결 확인 중</span>
   </header>
 
+  <div id="demo-bar" class="demo-bar" hidden>지금 보이는 건 예시 혜택이에요. <button id="btn-demo-clear" type="button">예시 지우기</button></div>
   <section id="alert" class="alert" hidden></section>
 
   <div class="toolbar">
@@ -35,7 +36,7 @@
         <button id="btn-add" class="link">직접 추가</button>
       </div>
       <ul id="list-active" class="cards"></ul>
-      <p id="empty" class="empty" hidden>아직 등록한 혜택이 없습니다.<br>아래 <b>+ 스크린샷 등록</b>을 눌러 기프티콘, 쿠폰, 이벤트 캡처를 올려 보세요.</p>
+      <div id="empty" class="empty" hidden><p>아직 등록한 혜택이 없습니다.<br>아래 <b>+ 스크린샷 등록</b>을 눌러 기프티콘, 쿠폰, 이벤트 캡처를 올려 보세요.</p><button id="btn-demo" class="demo-btn" type="button">예시 7개로 둘러보기</button></div>
     </section>
     <details id="sec-expired" class="fold" hidden>
       <summary>만료됨 <span id="count-expired" class="count"></span></summary>

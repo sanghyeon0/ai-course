@@ -6,6 +6,7 @@ import {
 import { normalizeBrand, brandMatches } from './js/brands.js';
 import { shrinkImage } from './js/image.js';
 import { sameImage, sameBenefit } from './js/duplicate.js';
+import { demoItems } from './js/demo.js';
 import * as store from './js/store.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +55,8 @@ function card(item) {
       el('div', {},
         el('span', { class: 'brand' }, item.brand || '브랜드 모름'),
         el('span', { class: `type ${item.type}` }, typeLabel(item.type)),
-        item.needsReview && el('span', { class: 'review' }, '확인 필요')
+        item.needsReview && el('span', { class: 'review' }, '확인 필요'),
+        item.demo && el('span', { class: 'demo-tag' }, '예시')
       ),
       el('div', { class: 'content' }, item.content || ''),
       el('div', { class: 'meta' }, metaParts.join(' · '))
@@ -82,6 +84,7 @@ function render() {
   $('#sec-expired').hidden = groups.expired.length === 0;
   $('#sec-done').hidden = groups.done.length === 0;
   $('#empty').hidden = state.items.length > 0;
+  $('#demo-bar').hidden = !state.items.some((i) => i.demo);
 
   // 7일 안에 끝나는 혜택 알림 (검색·필터와 상관없이 전체 기준)
   const soon = groupItems(all, today).active.filter((i) => i.days !== null && i.days <= 7);
@@ -355,6 +358,22 @@ $('#filters').addEventListener('click', (e) => {
   render();
 });
 $('#btn-done').addEventListener('click', toggleDone);
+
+// 처음 켰을 때 예시 데이터로 둘러보기 / 지우기 (내가 등록한 혜택은 건드리지 않는다)
+async function loadDemo() {
+  for (const item of demoItems(todayISO(), newId)) await store.put(item);
+  try { localStorage.setItem('demoShown', '1'); } catch { /* 저장 못 해도 동작에는 문제 없음 */ }
+  await reload();
+}
+$('#btn-demo').addEventListener('click', async () => {
+  await loadDemo();
+  toast('예시 혜택 7개를 넣었어요');
+});
+$('#btn-demo-clear').addEventListener('click', async () => {
+  for (const item of state.items.filter((i) => i.demo)) await store.remove(item.id);
+  toast('예시를 지웠어요');
+  await reload();
+});
 $('#btn-edit').addEventListener('click', () => openEditor(state.current));
 $('#btn-delete').addEventListener('click', deleteItem);
 $('#btn-close').addEventListener('click', () => $('#detail').close());
@@ -367,6 +386,10 @@ $('#editor').addEventListener('close', async () => {
 
 if (!(await store.isPersistent())) toast('이 브라우저에서는 저장이 안 돼서, 창을 닫으면 목록이 사라져요.', 5000);
 await reload();
+// 맨 처음 켰을 때만 예시를 자동으로 보여 준다. 한 번 지우면 다시 생기지 않는다.
+let demoShown = false;
+try { demoShown = localStorage.getItem('demoShown') === '1'; } catch { /* 무시 */ }
+if (!state.items.length && !demoShown) await loadDemo();
 checkServer();
 
 // 테스트에서 쓸 수 있게 노출

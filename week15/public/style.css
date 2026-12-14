@@ -109,3 +109,11 @@ main { padding: 0 16px; }
 }
 .edit-form .hint { font-size: 13px; color: #6b7280; margin: 0 0 10px; }
 .edit-form .sheet-actions { margin-top: 14px; }
+
+/* 예시 데이터 */
+.empty p { margin: 0 0 16px; }
+.demo-btn { border: 1px solid #2563eb; color: #2563eb; background: #fff; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 600; }
+.demo-bar { margin: 12px 16px 0; padding: 10px 14px; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.demo-bar[hidden] { display: none !important; }
+.demo-bar button { border: none; background: none; color: #2563eb; font-weight: 600; font-size: 13px; text-decoration: underline; }
+.demo-tag { margin-left: 6px; font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #eff6ff; color: #2563eb; }
